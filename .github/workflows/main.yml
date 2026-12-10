@@ -29,21 +29,8 @@ jobs:
         run: |
           mkdir project
           unzip -q SchoolWidget_Android_Project.zip -d project
-          PROJECT_DIR=$(find project \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit | xargs dirname)
-          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
-
-            - name: Исправить совместимость Java
-        run: |
-          cat > jvm-fix.gradle <<'EOF'
-          allprojects {
-              afterEvaluate {
-                  tasks.withType(org.gradle.api.tasks.compile.JavaCompile).configureEach {
-                      sourceCompatibility = '17'
-                      targetCompatibility = '17'
-                  }
-              }
-          }
-          EOF
+          PROJECT_DIR=$(find project -name settings.gradle.kts -o -name settings.gradle | head -n 1 | xargs dirname)
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Установить Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -51,7 +38,8 @@ jobs:
           gradle-version: '8.9'
 
       - name: Собрать APK
-        run: gradle -I "$GITHUB_WORKSPACE/jvm-fix.gradle" -p "$PROJECT_DIR" assembleDebug
+        run: |
+          gradle -p "$PROJECT_DIR" assembleDebug
 
       - name: Сохранить APK
         uses: actions/upload-artifact@v4
