@@ -1,3 +1,4 @@
+
 name: Build SchoolWidget APK
 
 on:
@@ -29,8 +30,18 @@ jobs:
         run: |
           mkdir project
           unzip -q SchoolWidget_Android_Project.zip -d project
-          PROJECT_DIR=$(find project -name settings.gradle.kts -o -name settings.gradle | head -n 1 | xargs dirname)
+          PROJECT_DIR=$(find project \( -name settings.gradle.kts -o -name settings.gradle \) -print -quit | xargs dirname)
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+      - name: Исправить настройки Java и Kotlin
+        run: |
+          find project -type f \( -name "*.gradle" -o -name "*.gradle.kts" \) -exec sed -i \
+            -e 's/VERSION_1_8/VERSION_17/g' \
+            -e 's/JVM_1_8/JVM_17/g' \
+            -e 's/"1.8"/"17"/g' \
+            -e "s/'1.8'/'17'/g" {} +
+          echo "Проверка настроек:"
+          grep -RnE 'VERSION_1_8|JVM_1_8|jvmTarget|sourceCompatibility|targetCompatibility' "$PROJECT_DIR/app" || true
 
       - name: Установить Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -38,8 +49,7 @@ jobs:
           gradle-version: '8.9'
 
       - name: Собрать APK
-        run: |
-          gradle -p "$PROJECT_DIR" assembleDebug
+        run: gradle -p "$PROJECT_DIR" assembleDebug
 
       - name: Сохранить APK
         uses: actions/upload-artifact@v4
