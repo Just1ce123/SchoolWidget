@@ -32,13 +32,15 @@ jobs:
           PROJECT_DIR=$(find project \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit | xargs dirname)
           echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
 
-      - name: Исправить совместимость Java
+            - name: Исправить совместимость Java
         run: |
           cat > jvm-fix.gradle <<'EOF'
           allprojects {
-              tasks.withType(JavaCompile).configureEach {
-                  sourceCompatibility = '17'
-                  targetCompatibility = '17'
+              afterEvaluate {
+                  tasks.withType(org.gradle.api.tasks.compile.JavaCompile).configureEach {
+                      sourceCompatibility = '17'
+                      targetCompatibility = '17'
+                  }
               }
           }
           EOF
